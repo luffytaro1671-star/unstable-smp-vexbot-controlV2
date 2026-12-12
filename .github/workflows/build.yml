@@ -1,0 +1,42 @@
+name: Build Unstable SMP Vexbot Control Mod
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v5
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+
+      - name: Setup Gradle & Build Fabric Mod JAR
+        run: |
+          if [ -f ./gradlew ]; then
+            chmod +x ./gradlew
+            ./gradlew build --no-daemon
+          else
+            GRADLE_VER="8.12"
+            curl -fsSL "https://services.gradle.org/distributions/gradle-${GRADLE_VER}-bin.zip" -o gradle.zip
+            unzip -q gradle.zip
+            ./gradle-${GRADLE_VER}/bin/gradle build --no-daemon
+          fi
+
+      - name: Upload Mod JAR Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: unstable-smp-vexbot-control-jar
+          path: build/libs/*-2.0.0.jar
+          if-no-files-found: error
+          
