@@ -1,9 +1,8 @@
+
 name: Build Unstable SMP Vexbot Control Mod
 
 on:
   push:
-    branches: [ main, master ]
-  pull_request:
     branches: [ main, master ]
   workflow_dispatch:
 
@@ -19,33 +18,41 @@ jobs:
         uses: actions/setup-java@v5
         with:
           java-version: '21'
-          distribution: 'temurin'
+          distribution: temurin
 
-      - name: Setup Gradle & Build Fabric Mod JAR
+      - name: Extract ZIP and Build Mod
         run: |
-          BUILD_FILE=$(find . -maxdepth 3 -name "build.gradle" | head -n 1)
-          if [ -z "$BUILD_FILE" ]; then
-            echo "Could not find build.gradle in repository!"
+          set -e
+
+          ZIP_FILE=$(find . -maxdepth 1 -name "*.zip" | head -n 1)
+
+          if [ -z "$ZIP_FILE" ]; then
+            echo "No project ZIP found!"
             exit 1
           fi
-          PROJECT_DIR=$(dirname "$BUILD_FILE")
-          echo "Found Gradle project in: $PROJECT_DIR"
-          cd "$PROJECT_DIR"
 
-          if [ -f ./gradlew ]; then
-            chmod +x ./gradlew
-            ./gradlew build --no-daemon
-          else
-            GRADLE_VER="8.12"
-            curl -fsSL "https://services.gradle.org/distributions/gradle-${GRADLE_VER}-bin.zip" -o gradle.zip
-            unzip -q gradle.zip
-            ./gradle-${GRADLE_VER}/bin/gradle build --no-daemon
+          mkdir extracted
+          unzip -q "$ZIP_FILE" -d extracted
+
+          BUILD_FILE=$(find extracted -name build.gradle -print -quit)
+
+          if [ -z "$BUILD_FILE" ]; then
+            echo "build.gradle not found inside ZIP!"
+            exit 1
           fi
 
-      - name: Upload Mod JAR Artifact
+          PROJECT_DIR=$(dirname "$BUILD_FILE")
+          echo "PROJECT_DIR=$PROJECT_DIR" >> $GITHUB_ENV
+
+          wget -q https://services.gradle.org/distributions/gradle-8.12-bin.zip
+          unzip -q gradle-8.12-bin.zip
+
+          ./gradle-8.12/bin/gradle -p "$PROJECT_DIR" build --no-daemon
+
+      - name: Upload Mod JAR
         uses: actions/upload-artifact@v4
         with:
-          name: unstable-smp-vexbot-control-jar
-          path: "**/build/libs/*-2.0.0.jar"
+          name: unstable-smp-vexbot-control-2.0.0
+          path: ${{ env.PROJECT_DIR }}/build/libs/*-2.0.0.jar
           if-no-files-found: error
           
