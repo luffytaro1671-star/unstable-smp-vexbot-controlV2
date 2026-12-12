@@ -27,7 +27,7 @@ jobs:
           ZIP_FILE=$(find . -maxdepth 1 -name "*.zip" | head -n 1)
 
           if [ -z "$ZIP_FILE" ]; then
-            echo "No project ZIP found!"
+            echo "ERROR: No project ZIP found!"
             exit 1
           fi
 
@@ -37,22 +37,22 @@ jobs:
           BUILD_FILE=$(find extracted -name build.gradle -print -quit)
 
           if [ -z "$BUILD_FILE" ]; then
-            echo "build.gradle not found inside ZIP!"
+            echo "ERROR: build.gradle not found!"
             exit 1
           fi
 
           PROJECT_DIR=$(dirname "$BUILD_FILE")
-          echo "PROJECT_DIR=$PROJECT_DIR" >> $GITHUB_ENV
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
-          wget -q https://services.gradle.org/distributions/gradle-8.12-bin.zip
-          unzip -q gradle-8.12-bin.zip
+          wget -q https://services.gradle.org/distributions/gradle-9.2.1-bin.zip
+          unzip -q gradle-9.2.1-bin.zip
 
-          ./gradle-8.12/bin/gradle -p "$PROJECT_DIR" build --no-daemon
+          ./gradle-9.2.1/bin/gradle -p "$PROJECT_DIR" build --no-daemon
 
       - name: Upload Mod JAR
         uses: actions/upload-artifact@v4
         with:
           name: unstable-smp-vexbot-control-2.0.0
-          path: ${{ env.PROJECT_DIR }}/build/libs/*-2.0.0.jar
+          path: ${{ env.PROJECT_DIR }}/build/libs/*.jar
           if-no-files-found: error
           
