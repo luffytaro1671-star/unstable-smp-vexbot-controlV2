@@ -44,6 +44,9 @@ jobs:
           PROJECT_DIR=$(dirname "$BUILD_FILE")
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
+          # Fix Fabric API version for Minecraft 1.21.11
+          sed -i 's/^fabric_version=.*/fabric_version=0.141.7+1.21.11/' "$PROJECT_DIR/gradle.properties"
+
           wget -q https://services.gradle.org/distributions/gradle-9.2.1-bin.zip
           unzip -q gradle-9.2.1-bin.zip
 
